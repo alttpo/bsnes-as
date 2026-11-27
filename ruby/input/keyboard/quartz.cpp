@@ -29,6 +29,10 @@ struct InputKeyboardQuartz {
   }
 
   auto initialize() -> bool {
+    //CGEventSourceKeyState reports every key as released unless the app has Input Monitoring permission;
+    //asking registers the app in System Settings > Privacy & Security > Input Monitoring
+    if(!CGPreflightListenEventAccess()) CGRequestListenEventAccess();
+
     keys.append({"Escape", kVK_Escape});
     keys.append({"F1", kVK_F1});
     keys.append({"F2", kVK_F2});
