@@ -25,17 +25,24 @@ auto pDesktop::workspace() -> Geometry {
   unsigned long items, after;
   XlibAtom returnAtom;
 
+  //only_if_exists: returns None when no EWMH window manager has created the atom (XWayland, bare X, some tiling WMs);
+  //passing None to XGetWindowProperty raises BadAtom, which GDK treats as fatal
   XlibAtom netWorkarea = XInternAtom(display, "_NET_WORKAREA", XlibTrue);
-  int result = XGetWindowProperty(
-    display, RootWindow(display, screen), netWorkarea, 0, 4, XlibFalse,
-    XInternAtom(display, "CARDINAL", XlibTrue), &returnAtom, &format, &items, &after, &data
-  );
+  if(netWorkarea != XlibNone) {
+    XlibAtom cardinal = XInternAtom(display, "CARDINAL", XlibTrue);
+    int result = XGetWindowProperty(
+      display, RootWindow(display, screen), netWorkarea, 0, 4, XlibFalse,
+      cardinal, &returnAtom, &format, &items, &after, &data
+    );
 
-  XlibAtom cardinal = XInternAtom(display, "CARDINAL", XlibTrue);
-  if(result == Success && returnAtom == cardinal && format == 32 && items == 4) {
-    unsigned long* workarea = (unsigned long*)data;
-    XCloseDisplay(display);
-    return {(int)workarea[0], (int)workarea[1], (int)workarea[2], (int)workarea[3]};
+    if(result == Success && returnAtom == cardinal && format == 32 && items == 4) {
+      unsigned long* workarea = (unsigned long*)data;
+      Geometry geometry{(int)workarea[0], (int)workarea[1], (int)workarea[2], (int)workarea[3]};
+      XFree(data);
+      XCloseDisplay(display);
+      return geometry;
+    }
+    if(data) XFree(data);
   }
 
   XCloseDisplay(display);

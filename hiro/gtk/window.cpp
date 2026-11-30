@@ -663,9 +663,10 @@ auto pWindow::_synchronizeState() -> void {
   XlibAtom wmState = XInternAtom(display, "_NET_WM_STATE", XlibTrue);
   XlibAtom atom;
   int format;
-  unsigned long items, after;
+  unsigned long items = 0, after;
   unsigned char* data = nullptr;
-  int result = XGetWindowProperty(
+  //wmState is None when no window manager has created the atom; querying it would raise BadAtom
+  int result = wmState == XlibNone ? BadAtom : XGetWindowProperty(
     display, window, wmState, 0, LONG_MAX, XlibFalse, AnyPropertyType, &atom, &format, &items, &after, &data
   );
   auto atoms = (unsigned long*)data;

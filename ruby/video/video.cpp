@@ -401,14 +401,17 @@ auto Video::hasMonitors() -> vector<Monitor> {
     //Linux: "Think Low-Level"
     Atom actualType;
     int actualFormat;
-    unsigned long size;
     unsigned long bytesAfter;
+    unsigned long size = 0;
     unsigned char* data = nullptr;
-    auto property = XRRGetOutputProperty(
-      display, resources->outputs[index],
-      XInternAtom(display, "EDID", 1), 0, 384,
-      0, 0, 0, &actualType, &actualFormat, &size, &bytesAfter, &data
-    );
+    //EDID atom is None if no output has ever published one; querying None raises BadAtom
+    if(auto edid = XInternAtom(display, "EDID", 1)) {
+      XRRGetOutputProperty(
+        display, resources->outputs[index],
+        edid, 0, 384,
+        0, 0, 0, &actualType, &actualFormat, &size, &bytesAfter, &data
+      );
+    }
     if(size >= 128) {
       string name{"             "};
       //there are four lights! er ... descriptors. one of them is the monitor name.
@@ -420,7 +423,7 @@ auto Video::hasMonitors() -> vector<Monitor> {
         monitor.name = {1 + monitors.size(), ": ", name, " [", output->name, "]"};
       }
     }
-    XFree(data);
+    if(data) XFree(data);
     monitors.append(monitor);
     XRRFreeCrtcInfo(crtc);
     XRRFreeOutputInfo(output);
