@@ -31,7 +31,7 @@ angel.objects := as_atomic \
                  as_typeinfo \
                  as_variablescope
 
-ifeq ($(arch),arm64)
+ifneq ($(filter $(arch),arm64 aarch64),)
   ifeq ($(platform),macos)
     angel.objects += as_callfunc_arm64 as_callfunc_arm64_xcode
   else

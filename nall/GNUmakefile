@@ -72,7 +72,7 @@ compiler.c      = $(compiler) -x c -std=c11
 compiler.cpp    = $(compiler) -x c++ -std=c++17
 compiler.objc   = $(compiler) -x objective-c -std=c11
 compiler.objcpp = $(compiler) -x objective-c++ -std=c++17
-compiler.S      = as
+compiler.S      = $(compiler) -x assembler-with-cpp
 
 flags.c      = -x c -std=c11
 flags.cpp    = -x c++ -std=c++17
