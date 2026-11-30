@@ -29,7 +29,8 @@ struct thread {
   };
 
 private:
-  pthread_t handle;
+  pthread_t handle{};
+  bool joinable = false;  //pthread_t has no portable invalid value; joining one that was never created is undefined
 };
 
 inline auto _threadCallback(void* parameter) -> void* {
@@ -40,7 +41,9 @@ inline auto _threadCallback(void* parameter) -> void* {
 }
 
 auto thread::join() -> void {
+  if(!joinable) return;
   pthread_join(handle, nullptr);
+  joinable = false;
 }
 
 auto thread::create(const function<void (uintptr)>& callback, uintptr parameter, uint stacksize) -> thread {
@@ -54,7 +57,12 @@ auto thread::create(const function<void (uintptr)>& callback, uintptr parameter,
   pthread_attr_init(&attr);
   if(stacksize) pthread_attr_setstacksize(&attr, max(PTHREAD_STACK_MIN, stacksize));
 
-  pthread_create(&instance.handle, &attr, _threadCallback, (void*)context);
+  if(pthread_create(&instance.handle, &attr, _threadCallback, (void*)context) == 0) {
+    instance.joinable = true;
+  } else {
+    delete context;
+  }
+  pthread_attr_destroy(&attr);
   return instance;
 }
 
